@@ -23,7 +23,7 @@ jobs:
         env:
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
           KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
-          CHART_URL: ${{ vars.CHART_URL }}
+          CHART_URL: ${{ vars.CHART_URL || 'https://suyeon-in-mars.github.io/kakao-briefing/' }}
         run: python main.py
 
       - name: 차트 페이지 커밋
