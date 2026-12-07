@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오후 3시 증시·국채금리 1년 차트</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --line:#e6e8ec; --line2:#eef0f3;
+    --ink:#111827; --ink2:#4b5563; --ink3:#8b93a1;
+    --up:#e02b3c; --down:#1763d6; --accent:#2563eb;
+    --chip:#f1f3f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
+    font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 56px}
+  a{color:inherit}
+
+  /* header */
+  .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  h1{font-size:20px;font-weight:800;margin:0;letter-spacing:-.4px}
+  .badge{display:inline-flex;align-items:center;gap:6px;background:#fff1f1;color:#c0392b;
+    border:1px solid #fadcdc;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700}
+  .badge i{width:6px;height:6px;border-radius:50%;background:#e02b3c;display:block}
+  .sub{margin:7px 0 0;color:var(--ink3);font-size:12px}
+  .sub b{color:var(--ink2);font-weight:700}
+
+  /* summary cards */
+  .cards{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0 14px}
+  @media(max-width:1080px){.cards{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:640px){.cards{grid-template-columns:repeat(2,1fr)}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px 13px}
+  .card .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .card .nm{font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .tag{font-size:10px;color:var(--ink3);background:var(--chip);border-radius:5px;padding:2px 6px;white-space:nowrap;flex:none}
+  .card .val{font-size:22px;font-weight:800;letter-spacing:-.6px;margin:7px 0 5px;font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums}
+  .pill.u{color:#c0392b;background:#fdeded}
+  .pill.d{color:#1552b5;background:#eaf1fd}
+  .pill.f{color:#6b7280;background:#f1f3f6}
+  .card .ts{font-size:10.5px;color:var(--ink3);margin-top:7px}
+
+  /* control bar */
+  .bar{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 12px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .seg{display:inline-flex;background:var(--chip);border-radius:8px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--ink2);
+    padding:5px 11px;border-radius:6px;cursor:pointer;white-space:nowrap}
+  .seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.09)}
+  .bar .lab{font-size:11.5px;color:var(--ink3);font-weight:600}
+  .bar .right{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+
+  /* sections */
+  section{margin-bottom:20px}
+  .sechd{display:flex;align-items:baseline;gap:10px;margin:0 2px 10px;flex-wrap:wrap}
+  .sechd h2{font-size:15px;font-weight:800;margin:0;letter-spacing:-.3px}
+  .sechd .note{font-size:11.5px;color:var(--ink3);margin-left:auto}
+
+  .howto{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 13px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2);margin-bottom:11px}
+  .howto b{color:var(--ink)}
+  .howto .k{font-weight:700;color:var(--ink)}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .chart{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 14px 11px}
+  .chart h3{margin:0;font-size:14px;font-weight:800;letter-spacing:-.3px}
+  .chart h3 span{font-size:11.5px;font-weight:600;color:var(--ink3)}
+  .chart .meta{font-size:11px;color:var(--ink3);margin:3px 0 10px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
+  .stat{background:#fafbfc;border:1px solid var(--line2);border-radius:7px;padding:6px 9px}
+  .stat .t{font-size:10px;color:var(--ink3);font-weight:600}
+  .stat .v{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px;margin-top:1px}
+  .stat .v.hi{color:var(--up)} .stat .v.lo{color:var(--down)}
+  .cap{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    font-size:10.5px;color:var(--ink3);margin-top:6px;flex-wrap:wrap}
+  .lg{display:flex;gap:10px;align-items:center}
+  .lg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .ax{font-size:9.5px;fill:var(--ink3)}
+  .gl{stroke:#f0f2f5;stroke-width:1}
+  .zl{stroke:#c9ced6;stroke-width:1;stroke-dasharray:3 3}
+  .ann{font-size:9.5px;font-weight:700}
+
+  .srbtns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .srbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;
+    font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+  .srbtn[aria-pressed=false]{opacity:.38}
+  .srbtn i{width:14px;height:0;border-top-width:2.5px;border-top-style:solid;display:inline-block}
+
+  .tip{position:fixed;pointer-events:none;background:#1f2937f2;color:#fff;border-radius:7px;
+    padding:7px 9px;font-size:11px;line-height:1.55;z-index:50;opacity:0;transition:opacity .08s;
+    font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+  .tip b{display:block;font-size:10.5px;color:#cbd5e1;font-weight:600;margin-bottom:3px}
+  .tip s{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;vertical-align:0}
+
+  .foot{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 14px;
+    font-size:11.5px;color:var(--ink3);line-height:1.7}
+  .foot b{color:var(--ink2)}
+  .hide{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hd">
+    <h1>오후 3시 증시 · 국채금리 1년 차트</h1>
+    <span class="badge"><i></i>실시간 데이터 · Yahoo Finance</span>
+  </div>
+  <p class="sub">기준 시각: <b>__ASOF__</b> &nbsp;·&nbsp; 데이터: <b>Yahoo Finance</b> &nbsp;·&nbsp; 차트 표본: <b>최근 52개 주봉</b> &nbsp;·&nbsp; 매일 15:00 KST 자동 갱신</p>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="bar">
+    <div class="seg" id="tabs">
+      <button data-tab="all" aria-pressed="true">전체</button>
+      <button data-tab="cnd" aria-pressed="false">개별 캔들 6</button>
+      <button data-tab="cmp" aria-pressed="false">통합 비교 2</button>
+    </div>
+    <div class="right">
+      <span class="lab">캔들 색상</span>
+      <div class="seg" id="colorseg">
+        <button data-col="kr" aria-pressed="true">한국식 (빨강↑·파랑↓)</button>
+        <button data-col="us" aria-pressed="false">미국식 (초록↑·빨강↓)</button>
+      </div>
+      <span class="lab">조회 기간</span>
+      <div class="seg" id="rangeseg">
+        <button data-wk="13" aria-pressed="false">3개월</button>
+        <button data-wk="26" aria-pressed="false">6개월</button>
+        <button data-wk="52" aria-pressed="true">1년</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="sec-cnd">
+    <div class="sechd">
+      <h2>개별 주봉 캔들 차트 (6종)</h2>
+      <span class="note">점선: 기간 시가 기준 · 고가/저가 콜아웃 · 요약 수치는 선택 기간 기준</span>
+    </div>
+    <div class="howto">
+      <span><b>캔들 읽는 법</b></span>
+      <span><span class="k">윗꼬리</span> 고가—몸통 상단</span>
+      <span><span class="k">몸통</span> 시가↔종가 (양봉: 종가≥시가 / 음봉: 종가&lt;시가)</span>
+      <span><span class="k">아랫꼬리</span> 몸통 하단—저가</span>
+    </div>
+    <div class="grid" id="candles"></div>
+  </section>
+
+  <section id="sec-cmp">
+    <div class="sechd">
+      <h2>통합 비교 차트 (2종)</h2>
+      <span class="note">주봉 종가 기준 · 범례 클릭으로 시리즈 표시/숨김</span>
+    </div>
+    <div class="grid" id="compare"></div>
+  </section>
+
+  <div class="foot">
+    <b>기준 시각 원칙:</b> 오후 3시(KST)에는 미국 정규 현물시장 개장 전이므로 S&amp;P500·나스닥·미 10년물 금리는 직전 거래일 종가를, 코스피·코스닥·원달러는 당일 장중 수치를 사용합니다.
+    모든 차트는 동일한 주봉 시계열을 공유하며, 1년 구간은 최근 52개 주봉입니다.<br>
+    <b>출처:</b> Yahoo Finance(^GSPC, ^IXIC, ^KS11, ^KQ11, ^TNX, KRW=X). 투자 판단의 근거로 쓰기 전에는 원출처에서 다시 확인하세요.
+  </div>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<script>
+const DATA = __DATA__;
+const tip = document.getElementById('tip');
+let COLOR = 'kr', WEEKS = 52;
+
+const UP = {kr:'#e02b3c', us:'#16a34a'};
+const DOWN = {kr:'#1763d6', us:'#e02b3c'};
+
+const nf = (v, dp) => v.toLocaleString('ko-KR', {minimumFractionDigits:dp, maximumFractionDigits:dp});
+const fmt = (v, s) => nf(v, s.dp) + (s.unit === '%' ? '%' : '');
+const md = iso => iso.slice(2).replace(/-/g,'-');
+
+function slice(s){
+  const n = s.c.length, k = Math.min(WEEKS, n), i0 = n - k;
+  return {...s, dates:s.dates.slice(i0), o:s.o.slice(i0), h:s.h.slice(i0), l:s.l.slice(i0), c:s.c.slice(i0)};
+}
+function showTip(e, html){
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY - h - 10;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y < 8) y = e.clientY + 16;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => tip.style.opacity = 0;
+
+/* ---------- summary cards ---------- */
+function cards(){
+  document.getElementById('cards').innerHTML = DATA.order.map(k => {
+    const s = DATA.series[k];
+    const up = s.chgPct > 0, flat = Math.abs(s.chgPct) < 0.005;
+    const cls = flat ? 'f' : (up ? 'u' : 'd');
+    const sign = s.chgAbs > 0 ? '+' : '';
+    const delta = s.unit === '%'
+      ? sign + nf(s.chgAbs, 3) + '%p'
+      : sign + nf(s.chgPct, 2) + '%';
+    return `<div class="card">
+      <div class="top"><span class="nm">${s.name}</span><span class="tag">${s.asofTag}</span></div>
+      <div class="val">${fmt(s.last, s)}</div>
+      <span class="pill ${cls}">${delta}</span>
+      <div class="ts">${s.asof}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- candle chart ---------- */
+function candle(s0){
+  const s = slice(s0), n = s.c.length;
+  const W = 520, H = 230, L = 8, R = 56, T = 16, B = 26;
+  const iw = W - L - R, ih = H - T - B;
+  const lo = Math.min(...s.l), hi = Math.max(...s.h);
+  const pad = (hi - lo) * 0.10 || 1;
+  const y0 = lo - pad, y1 = hi + pad;
+  const Y = v => T + ih - (v - y0) / (y1 - y0) * ih;
+  const step = iw / n, bw = Math.max(2.5, Math.min(9, step * 0.62));
+  const X = i => L + step * (i + 0.5);
+  const open0 = s.o[0], iHi = s.h.indexOf(hi), iLo = s.l.indexOf(lo);
+
+  // y ticks
+  const ticks = [];
+  for (let t = 0; t <= 4; t++) ticks.push(y0 + (y1 - y0) * t / 4);
+
+  let g = '';
+  ticks.forEach(v => {
+    g += `<line class="gl" x1="${L}" x2="${L+iw}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>`;
+    g += `<text class="ax" x="${L+iw+6}" y="${(Y(v)+3.2).toFixed(1)}">${fmt(v, s)}</text>`;
+  });
+  g += `<line class="zl" x1="${L}" x2="${L+iw}" y1="${Y(open0).toFixed(1)}" y2="${Y(open0).toFixed(1)}"/>`;
+  g += `<text class="ax" x="${L+2}" y="${(Y(open0)-4).toFixed(1)}" stroke="#fff" stroke-width="3" paint-order="stroke">시가 ${fmt(open0, s)}</text>`;
+
+  for (let i = 0; i < n; i++){
+    const up = s.c[i] >= s.o[i], col = up ? UP[COLOR] : DOWN[COLOR];
+    const x = X(i), yh = Y(s.h[i]), yl = Y(s.l[i]);
+    const ya = Y(Math.max(s.o[i], s.c[i])), yb = Y(Math.min(s.o[i], s.c[i]));
+    const bh = Math.max(1.2, yb - ya);
+    g += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${yh.toFixed(1)}" y2="${yl.toFixed(1)}" stroke="${col}" stroke-width="1.1"/>`;
+    g += `<rect x="${(x-bw/2).toFixed(1)}" y="${ya.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${col}"/>`;
+    g += `<rect class="hit" data-i="${i}" x="${(x-step/2).toFixed(1)}" y="${T}" width="${step.toFixed(1)}" height="${ih}" fill="transparent"/>`;
+  }
+  g += `<text class="ann" x="${X(iHi).toFixed(1)}" y="${(Y(hi)-6).toFixed(1)}" text-anchor="middle" fill="${UP.kr}">고 ${fmt(hi, s)}</text>`;
+  g += `<text class="ann" x="${X(iLo).toFixed(1)}" y="${(Y(lo)+13).toFixed(1)}" text-anchor="middle" fill="${DOWN.kr}">저 ${fmt(lo, s)}</text>`;
+
+  const nlab = Math.min(5, n);
+  for (let t = 0; t < nlab; t++){
+    const i = Math.round(t * (n - 1) / (nlab - 1));
+    g += `<text class="ax" x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="${t===0?'start':(t===nlab-1?'end':'middle')}">${md(s.dates[i])}</text>`;
+  }
+
+  const el = document.createElement('div');
+  el.className = 'chart';
+  el.innerHTML = `
+    <h3>${s.name} <span>(${s.unit})</span></h3>
+    <div class="meta">${s.asofTag} · ${s.asof}</div>
+    <div class="stats">
+      <div class="stat"><div class="t">기간 시가</div><div class="v">${fmt(open0, s)}</div></div>
+      <div class="stat"><div class="t">기간 고가</div><div class="v hi">${fmt(hi, s)}</div></div>
+      <div class="stat"><div class="t">기간 저가</div><div class="v lo">${fmt(lo, s)}</div></div>
+      <div class="stat"><div class="t">최근값</div><div class="v">${fmt(s.c[n-1], s)}</div></div>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:230px">${g}</svg>
+    <div class="cap">
+      <span>${s.dates[0]} ~ ${s.asof.slice(0,10)} (주봉 ${n}개 · 마지막 봉은 진행 중)</span>
+      <span class="lg"><span><i style="background:${UP[COLOR]}"></i>양봉</span><span><i style="background:${DOWN[COLOR]}"></i>음봉</span></span>
+    </div>`;
+
+  el.querySelectorAll('.hit').forEach(r => {
+    r.addEventListener('mousemove', e => {
+      const i = +r.dataset.i, up = s.c[i] >= s.o[i];
+      const pc = ((s.c[i] - s.o[i]) / s.o[i] * 100);
+      showTip(e, `<b>${s.dates[i]} 주봉</b>
+        시가 ${fmt(s.o[i], s)} · 고가 ${fmt(s.h[i], s)}<br>
+        저가 ${fmt(s.l[i], s)} · 종가 ${fmt(s.c[i], s)}<br>
+        <span style="color:${up?'#fca5a5':'#93c5fd'}">${up?'양봉':'음봉'} ${pc>0?'+':''}${nf(pc,2)}%</span>`);
+    });
+    r.addEventListener('mouseleave', hideTip);
+  });
+  return el;
+}
+
+/* ---------- comparison chart ---------- */
+function compare(title, desc, keys, yieldKey, mode, state){
+  const series = keys.map(k => slice(DATA.series[k]));
+  const yl = slice(DATA.series[yieldKey]);
+  const n = Math.min(...series.map(s => s.c.length), yl.c.length);
+  const cut = a => a.slice(a.length - n);
+  const dates = cut(yl.dates);
+
+  const COLS = {gspc:'#2563eb', ixic:'#0d9488', ks11:'#2563eb', kq11:'#0d9488'};
+  const YC = '#c2733a';
+
+  const W = 540, H = 250, L = 42, R = 52, T = 14, B = 42;
+  const iw = W - L - R, ih = H - T - B;
+  const X = i => L + (n === 1 ? iw/2 : iw * i / (n - 1));
+
+  const vis = keys.filter(k => state[k]);
+  const idx = {}; keys.forEach(k => {
+    const c = cut(DATA.series[k].c.slice(DATA.series[k].c.length - slice(DATA.series[k]).c.length));
+    idx[k] = c.map(v => v / c[0] * 100);
+  });
+  const ylC = cut(yl.c);
+  const ylD = ylC.map(v => v - ylC[0]);
+
+  let lo, hi, ylo, yhi;
+  if (mode === 'idx'){
+    const all = vis.flatMap(k => idx[k]);
+    lo = all.length ? Math.min(...all) : 95; hi = all.length ? Math.max(...all) : 105;
+    const p = (hi - lo) * 0.12 || 5; lo -= p; hi += p;
+    if (state[yieldKey]){ ylo = Math.min(...ylD); yhi = Math.max(...ylD); }
+    else { ylo = -1; yhi = 1; }
+    const yp = (yhi - ylo) * 0.12 || 0.2; ylo -= yp; yhi += yp;
+  } else {
+    const all = vis.flatMap(k => cut(DATA.series[k].c.slice(DATA.series[k].c.length - slice(DATA.series[k]).c.length)));
+    lo = all.length ? Math.min(...all) : 0; hi = all.length ? Math.max(...all) : 1;
+    const p = (hi - lo) * 0.12 || 1; lo -= p; hi += p;
+    ylo = Math.min(...ylC); yhi = Math.max(...ylC);
+    const yp = (yhi - ylo) * 0.12 || 0.2; ylo -= yp; yhi += yp;
+  }
+  const YL = v => T + ih - (v - lo) / (hi - lo) * ih;
+  const YR = v => T + ih - (v - ylo) / (yhi - ylo) * ih;
+
+  let g = '';
+  for (let t = 0; t <= 4; t++){
+    const v = lo + (hi - lo) * t / 4, yy = YL(v);
+    g += `<line class="gl" x1="${L}" x2="${L+iw}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}"/>`;
+    g += `<text class="ax" x="${L-6}" y="${(yy+3.2).toFixed(1)}" text-anchor="end">${nf(v, mode==='idx'?1:0)}</text>`;
+    const rv = ylo + (yhi - ylo) * t / 4;
+    g += `<text class="ax" x="${L+iw+6}" y="${(yy+3.2).toFixed(1)}" fill="${YC}">${(mode==='idx'&&rv>0?'+':'')}${nf(rv, mode==='idx'?2:2)}${mode==='idx'?'%p':'%'}</text>`;
+  }
+  if (mode === 'idx'){
+    g += `<line class="zl" x1="${L}" x2="${L+iw}" y1="${YL(100).toFixed(1)}" y2="${YL(100).toFixed(1)}"/>`;
+  }
+
+  const path = (vals, Yf) => vals.map((v, i) => `${i?'L':'M'}${X(i).toFixed(1)},${Yf(v).toFixed(1)}`).join('');
+  keys.forEach(k => {
+    if (!state[k]) return;
+    const vals = mode === 'idx' ? idx[k]
+      : cut(DATA.series[k].c.slice(DATA.series[k].c.length - slice(DATA.series[k]).c.length));
+    g += `<path d="${path(vals, YL)}" fill="none" stroke="${COLS[k]}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  });
+  if (state[yieldKey]){
+    g += `<path d="${path(mode==='idx'?ylD:ylC, YR)}" fill="none" stroke="${YC}" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round"/>`;
+  }
+
+  const nlab = 5;
+  for (let t = 0; t < nlab; t++){
+    const i = Math.round(t * (n - 1) / (nlab - 1));
+    g += `<text class="ax" x="${X(i).toFixed(1)}" y="${T+ih+16}" text-anchor="${t===0?'start':(t===nlab-1?'end':'middle')}">${md(dates[i])}</text>`;
+  }
+  g += `<text class="ax" x="${L}" y="${H-4}">좌축: ${mode==='idx'?'주가지수 (시작일=100)':'원본 수치'}</text>`;
+  g += `<text class="ax" x="${L+iw}" y="${H-4}" text-anchor="end" fill="${YC}">우축: 미 10년물 금리 ${mode==='idx'?'변화폭 (%p)':'(%)'}</text>`;
+  g += `<rect id="plot" x="${L}" y="${T}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  g += `<line id="cross" class="zl" y1="${T}" y2="${T+ih}" style="display:none"/>`;
+
+  const el = document.createElement('div');
+  el.className = 'chart';
+  const allKeys = [...keys, yieldKey];
+  el.innerHTML = `
+    <h3>${title}</h3>
+    <div class="meta">${desc}</div>
+    <div class="srbtns">
+      <button class="srbtn mode" data-mode="idx" aria-pressed="${mode==='idx'}">시작일=100 지수화 + 금리(%p 변화)</button>
+      <button class="srbtn mode" data-mode="raw" aria-pressed="${mode==='raw'}">원본 수치(이중축)</button>
+    </div>
+    <div class="srbtns">
+      ${allKeys.map(k => `<button class="srbtn ser" data-k="${k}" aria-pressed="${!!state[k]}">
+        <i style="border-top-color:${k===yieldKey?YC:COLS[k]};${k===yieldKey?'border-top-style:dashed':''}"></i>${DATA.series[k].short}</button>`).join('')}
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:250px">${g}</svg>
+    <div class="cap"><span>${dates[0]} ~ ${DATA.series[keys[0]].asof.slice(0,10)} (주봉 ${n}개)</span></div>`;
+
+  const svg = el.querySelector('svg'), cross = el.querySelector('#cross');
+  el.querySelector('#plot').addEventListener('mousemove', e => {
+    const b = svg.getBoundingClientRect();
+    const px = (e.clientX - b.left) / b.width * W;
+    let i = Math.round((px - L) / iw * (n - 1));
+    i = Math.max(0, Math.min(n - 1, i));
+    cross.style.display = ''; cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i));
+    let rows = '';
+    keys.forEach(k => { if (!state[k]) return;
+      const s = DATA.series[k], raw = cut(s.c.slice(s.c.length - slice(s).c.length));
+      rows += `<div><s style="background:${COLS[k]}"></s>${s.short} &nbsp;<b style="display:inline;color:#fff">${mode==='idx'?nf(idx[k][i],1)+' ('+nf(raw[i],2)+')':nf(raw[i],2)}</b></div>`;
+    });
+    if (state[yieldKey]) rows += `<div><s style="background:${YC}"></s>미 10년물 금리 &nbsp;<b style="display:inline;color:#fff">${mode==='idx'?(ylD[i]>0?'+':'')+nf(ylD[i],3)+'%p ('+nf(ylC[i],3)+'%)':nf(ylC[i],3)+'%'}</b></div>`;
+    showTip(e, `<b>${dates[i]} (주봉 종가)</b>${rows}`);
+  });
+  el.querySelector('#plot').addEventListener('mouseleave', () => { hideTip(); cross.style.display = 'none'; });
+
+  el.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => {
+    el.replaceWith(compare(title, desc, keys, yieldKey, b.dataset.mode, state));
+  }));
+  el.querySelectorAll('.ser').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    const on = allKeys.filter(x => state[x]);
+    if (state[k] && on.length <= 1) return;
+    state[k] = !state[k];
+    el.replaceWith(compare(title, desc, keys, yieldKey, mode, state));
+  }));
+  return el;
+}
+
+/* ---------- render ---------- */
+const st1 = {gspc:true, ixic:true, tnx:true};
+const st2 = {ks11:true, kq11:true, tnx:true};
+
+function render(){
+  cards();
+  const c = document.getElementById('candles'); c.innerHTML = '';
+  DATA.order.forEach(k => c.appendChild(candle(DATA.series[k])));
+  const p = document.getElementById('compare'); p.innerHTML = '';
+  p.appendChild(compare('통합 비교 1: 미국 10년물 국채금리 · S&P500 · 나스닥',
+    '미국 지수(직전 거래일 종가 기준)와 미 10년물 국채금리 동행 비교', ['gspc','ixic'], 'tnx', 'idx', st1));
+  p.appendChild(compare('통합 비교 2: 미국 10년물 국채금리 · 코스닥 · 코스피',
+    '국내 지수(오후 3시 장중 기준)와 미 10년물 국채금리 동행 비교', ['ks11','kq11'], 'tnx', 'idx', st2));
+}
+
+function seg(id, fn){
+  document.getElementById(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    [...b.parentNode.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+    fn(b);
+  });
+}
+seg('colorseg', b => { COLOR = b.dataset.col; render(); });
+seg('rangeseg', b => { WEEKS = +b.dataset.wk; render(); });
+seg('tabs', b => {
+  const t = b.dataset.tab;
+  document.getElementById('sec-cnd').classList.toggle('hide', t === 'cmp');
+  document.getElementById('sec-cmp').classList.toggle('hide', t === 'cnd');
+});
+
+render();
+</script>
+</body>
+</html>

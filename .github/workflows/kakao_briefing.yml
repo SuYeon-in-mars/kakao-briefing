@@ -3,8 +3,11 @@ name: Daily 15:00 KST Kakao Briefing
 on:
   schedule:
     # 한국시간 오후 3시(15:00) = 세계협정시(UTC) 오전 6시(06:00)
-    - cron: "0 6 * * *"
+    - cron: "0 6 * * 1-5"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   run-briefing:
@@ -16,12 +19,17 @@ jobs:
         with:
           python-version: "3.13"
 
-      - run: pip install requests
-
-      - name: Send Kakao message
+      - name: 시세 수집 · 차트 페이지 생성 · 카카오톡 발송
         env:
-          KAKAO_ACCESS_TOKEN: ${{ secrets.KAKAO_ACCESS_TOKEN }}
-          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
-          CHART_URL: ${{ secrets.CHART_URL }}
-        run: python briefing_kakao.py
+          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          CHART_URL: ${{ vars.CHART_URL }}
+        run: python main.py
+
+      - name: 차트 페이지 커밋
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git diff --staged --quiet || git commit -m "차트 갱신 $(date -u +%Y-%m-%d)"
+          git push
