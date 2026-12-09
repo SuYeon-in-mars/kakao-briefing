@@ -2,12 +2,21 @@ name: Daily 15:00 KST Kakao Briefing
 
 on:
   schedule:
-    # 한국시간 오후 3시(15:00) = 세계협정시(UTC) 오전 6시(06:00)
-    - cron: "0 6 * * 1-5"
+    # GitHub 예약 실행은 정각(00분)에 몰려 수 시간씩 밀리는 일이 있어,
+    # 정각을 피해 두 번 깨운다. 실제 발송은 아래 '발송 시각 확인' 단계가 결정한다.
+    #  - 05:37 UTC = 한국시간 14:37 → 15:00까지 기다렸다 발송
+    #  - 06:07 UTC = 한국시간 15:07 → 첫 번째가 늦거나 빠졌을 때 대신 발송
+    - cron: "37 5 * * 1-5"
+    - cron: "7 6 * * 1-5"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# 두 예약 실행이 겹치지 않도록 한 번에 하나씩만 실행
+concurrency:
+  group: kakao-briefing
+  cancel-in-progress: false
 
 jobs:
   run-briefing:
@@ -15,11 +24,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 발송 시각 확인
+        id: gate
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # 수동 실행(Run workflow)은 언제든 바로 발송
+          if [ "$EVENT" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+
+          TODAY=$(TZ=Asia/Seoul date +%Y-%m-%d)
+          HOUR=$(TZ=Asia/Seoul date +%-H)
+
+          # 오늘 이미 보냈으면 건너뜀 (가장 최근 커밋 기준)
+          git fetch --depth=1 origin main
+          LAST=$(git log -1 --format=%s origin/main)
+          if [ "$LAST" = "차트 갱신 $TODAY" ]; then
+            echo "오늘($TODAY) 이미 발송함 → 건너뜀"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          # GitHub 지연으로 오후 5시(KST)가 넘었으면 보내지 않음 → 새벽 발송 방지
+          if [ "$HOUR" -ge 17 ]; then
+            echo "한국시간 ${HOUR}시 — 너무 늦어 건너뜀"; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          # 15:00 전에 깨어났으면 15:00까지 대기
+          NOW=$(date +%s)
+          TARGET=$(TZ=Asia/Seoul date -d "$TODAY 15:00" +%s)
+          if [ "$NOW" -lt "$TARGET" ]; then
+            echo "15:00(KST)까지 $(( (TARGET-NOW)/60 ))분 대기"; sleep $(( TARGET - NOW ))
+          fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == 'true'
         with:
           python-version: "3.13"
 
       - name: 시세 수집 · 차트 페이지 생성 · 카카오톡 발송
+        if: steps.gate.outputs.go == 'true'
         env:
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
           KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
@@ -27,9 +69,12 @@ jobs:
         run: python main.py
 
       - name: 차트 페이지 커밋
+        if: steps.gate.outputs.go == 'true'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/index.html
-          git diff --staged --quiet || git commit -m "차트 갱신 $(date -u +%Y-%m-%d)"
+          # 발송 기록 겸용: 변경이 없어도 '오늘 보냄' 표시 커밋을 남김 (한국 날짜)
+          git commit --allow-empty -m "차트 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          git pull --rebase origin main || true
           git push
